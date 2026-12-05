@@ -130,6 +130,14 @@ MCP_URL=http://127.0.0.1:8787/mcp npm run smoke
 # 启用鉴权时额外传入 MCP_API_KEY（不要把真实密钥粘贴到共享日志）
 ```
 
+若网络必须经 HTTPS 代理（如 Claude Code 云环境），Node 内置 `fetch` 默认不读取 `HTTPS_PROXY`，会报 `getaddrinfo ENOTFOUND`。Node ≥ 22.21 时加上 `NODE_USE_ENV_PROXY=1`：
+
+```sh
+NODE_USE_ENV_PROXY=1 MCP_URL=https://tradingview-scanner-mcp.<account>.workers.dev/mcp npm run smoke
+```
+
+该变量只影响 smoke 客户端；本地 `npm run dev` 的 workerd 不经代理访问上游，因此在此类环境中本地 smoke 的 `scan_stocks` 会返回 `UPSTREAM_NETWORK_ERROR`，应改测已部署端点。
+
 smoke 不依赖市场正在交易，但依赖外网及公共 Scanner 可用；失败不应直接解释为交易信号或市场状态。2026-10-25 验收已通过类型检查、21 项确定性测试，以及本地真实 workerd 和上述生产端点的完整 HTTP MCP smoke（4 个工具、5 条主扫描结果、四种预设非零偏移分页、条件与排序、AAPL/缺失代码及无状态调用）。生产 `/health` 返回 200，非同源 Origin 请求返回 403 `INVALID_ORIGIN`。部署版本为 `f3b1e686-49af-4c7c-becc-58e3a048d77f`，打包 gzip 约 440.66 KiB，启动时间 63 ms；这些是当次验收结果，不是持续可用性承诺。
 
 ## 上游封装与成熟度

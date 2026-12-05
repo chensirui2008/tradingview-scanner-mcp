@@ -1,3 +1,9 @@
+// Live end-to-end MCP smoke test.
+//   MCP_URL      endpoint (default http://127.0.0.1:8787/mcp)
+//   MCP_API_KEY  bearer key, only when the server requires auth
+// Behind an HTTPS proxy, Node's built-in fetch ignores HTTPS_PROXY: run with
+// NODE_USE_ENV_PROXY=1 (Node >= 22.21), e.g.
+//   NODE_USE_ENV_PROXY=1 MCP_URL=https://<worker>/mcp npm run smoke
 import assert from 'node:assert/strict';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 
