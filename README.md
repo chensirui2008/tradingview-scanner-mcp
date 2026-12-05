@@ -29,7 +29,7 @@ npm run deploy
 远端仓库：[chensirui2008/tradingview-scanner-mcp](https://github.com/chensirui2008/tradingview-scanner-mcp)
 
 项目内置两条 GitHub Actions 工作流：
-- `.github/workflows/ci.yml`：针对 Pull Request 及手动触发，执行代码类型检查 (`typecheck`)、24 项测试 (`test`)、预构建 (`cf build`) 以及预检部署 (`cf deploy --dry-run`)。
+- `.github/workflows/ci.yml`：针对 Pull Request 及手动触发，执行代码类型检查 (`typecheck`)、离线测试 (`test`)、预构建 (`cf build`) 以及预检部署 (`cf deploy --dry-run`)。
 - `.github/workflows/deploy.yml`：针对 `main` 分支代码推送及手动触发，通过类型检查与测试后直接执行生产构建并发布至 Cloudflare Workers。
 
 自动化部署依赖以下 GitHub Repository Secrets：
@@ -76,6 +76,14 @@ Authorization: Bearer <MCP_API_KEY>
 | `scan_stocks` | AND 条件筛选美国上市普通股/存托凭证 | `fields?`、`filters?`、`sort?`、`preset?`、`exchanges?`、`limit?`、`offset?` |
 | `get_stock_snapshots` | 按交易所限定代码查询快照 | `symbols`（1–50 个）、`fields?` |
 | `list_scan_presets` | 列出预设的可见条件和排序 | `{}` |
+
+### 在聊天中显示结果（MCP Apps）
+
+`scan_stocks` 和 `get_stock_snapshots` 通过 [MCP Apps](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx)（`io.modelcontextprotocol/ui` 扩展，规范 2026-01-26）关联了交互式结果视图：工具元数据带有 `_meta.ui.resourceUri = "ui://tradingview-scanner/results.html"`，服务同时注册该 `ui://` 资源（MIME `text/html;profile=mcp-app`）。
+
+支持 MCP Apps 的客户端（如 Claude、ChatGPT、VS Code 等）会在对话中内嵌渲染结果表格：可按列排序、按代码/名称过滤，宿主支持时可翻页（视图通过宿主代理再次调用 `scan_stocks`）以及点击代码在 TradingView 打开。视图为单个自包含 HTML，不加载任何外部脚本、样式或字体，在宿主默认的严格 CSP 下运行，并跟随宿主的主题和 CSS 变量。
+
+不支持 MCP Apps 的客户端会忽略 `_meta`，照常使用工具返回的 JSON 文本和 `structuredContent`，输出格式没有变化。
 
 ### 筛选示例
 

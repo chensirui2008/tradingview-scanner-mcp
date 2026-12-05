@@ -52,6 +52,13 @@ try {
     assert.equal(tool.annotations?.readOnlyHint, true);
     assert.equal(tool.annotations?.destructiveHint, false);
   }
+  for (const tool of listing.tools) {
+    const ui = (tool._meta as { ui?: { resourceUri?: string } } | undefined)?.ui;
+    const expectsView = tool.name === 'scan_stocks' || tool.name === 'get_stock_snapshots';
+    assert.equal(ui?.resourceUri, expectsView ? 'ui://tradingview-scanner/results.html' : undefined, tool.name);
+  }
+  const view = await client.readResource({ uri: 'ui://tradingview-scanner/results.html' });
+  assert.equal(view.contents[0]?.mimeType, 'text/html;profile=mcp-app');
   const fields = await call(client, 'search_fields', { query: 'close', limit: 5 });
   assert.ok(Array.isArray(fields.data) && fields.data.length > 0);
   const presets = await call(client, 'list_scan_presets', {});
