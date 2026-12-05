@@ -31,6 +31,7 @@ Client (MCP or HTTP)
 │  - McpServer lifecycle & annotations (readOnly, idempotent) │
 │  - Unified execute() wrapper with UUID requestId generation │
 │  - Dual payload formatting: text JSON + structuredContent   │
+│  - MCP Apps: ui:// results view linked via _meta.ui         │
 │  - Standardized error capture & envelope mapping            │
 └──────────────────────────────┬──────────────────────────────┘
                                │
@@ -141,7 +142,12 @@ npm run deploy
   }
   ```
 
-### 4. Dual-Format MCP Responses & Unified Error Handling
+### 4. MCP Apps Results View
+- `scan_stocks` and `get_stock_snapshots` are registered with `registerAppTool` from `@modelcontextprotocol/ext-apps/server` and carry `_meta.ui.resourceUri` (plus the legacy `ui/resourceUri` key). The view HTML lives in `src/view.ts` and is served by `registerAppResource` with MIME `text/html;profile=mcp-app`.
+- The server is stateless, so it cannot check the client's `io.modelcontextprotocol/ui` capability per request; the metadata is always present and non-UI clients ignore it. Never drop the text/`structuredContent` output: it is the fallback.
+- Keep the view self-contained (no external URLs, so no `_meta.ui.csp` is needed) and keep its inline script free of backticks and `${` because it is embedded in a `String.raw` template. Render data with `textContent`, never `innerHTML`.
+
+### 5. Dual-Format MCP Responses & Unified Error Handling
 - Every tool returns a consistent envelope containing both raw text JSON and `structuredContent`:
   ```typescript
   return {
@@ -160,7 +166,7 @@ npm run deploy
     - `UPSTREAM_SCHEMA_ERROR`: Malformed upstream JSON structure.
     - `RESPONSE_TOO_LARGE`: Payload exceeds 2 MiB ceiling.
 
-### 5. Input Validation Boundaries
+### 6. Input Validation Boundaries
 - All user inputs are strictly guarded by Zod schemas in `src/scanner.ts`:
   - `limit`: Integer clamped to `1..100` (default `20`).
   - `offset`: Integer clamped to `0..10000` (default `0`).
@@ -177,6 +183,8 @@ npm run deploy
 | `src/index.ts` | Worker entry point, HTTP routing, security checks (Host, Origin, API Key), body stream limiter. |
 | `src/tools.ts` | MCP server instantiation, tool declarations, parameter schemas, response/error formatting. |
 | `src/scanner.ts` | TradingView client logic, field definitions, query builder, validation, upstream fetch. |
+| `src/view.ts` | MCP Apps view: self-contained HTML results table (`ui://tradingview-scanner/results.html`) speaking the postMessage JSON-RPC protocol (spec 2026-01-26) without bundling the SDK. |
+| `test/apps.test.ts` | MCP Apps tests: tool `_meta.ui` linkage, `ui://` resource listing/reading, view script parse, text/structured fallback. |
 | `cloudflare.config.ts` | Cloudflare Worker configuration (`compatibilityDate: 2026-10-25`, `nodejs_compat`). |
 | `vite.config.ts` | Vite build and dev server configuration utilizing `@cloudflare/vite-plugin`. |
 | `tsconfig.json` | Strict TypeScript configuration targeting `ES2022` / `ESNext` for Bundler module resolution. |
