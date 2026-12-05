@@ -95,6 +95,10 @@ npm run smoke
 # Run live smoke test against a deployed worker or custom URL
 MCP_URL="https://tradingview-scanner-mcp.<account>.workers.dev/mcp" MCP_API_KEY="<secret>" npm run smoke
 
+# Behind an HTTPS proxy (e.g. Claude Code cloud sessions): Node's built-in fetch ignores
+# HTTPS_PROXY unless NODE_USE_ENV_PROXY=1 is set (Node >= 22.21)
+NODE_USE_ENV_PROXY=1 MCP_URL="https://tradingview-scanner-mcp.<account>.workers.dev/mcp" npm run smoke
+
 # Deploy to Cloudflare Workers (runs typecheck first)
 npm run deploy
 ```
